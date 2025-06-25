@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "mowen-mcp-server-java": {
+      "command": "java",
+      "args": [
+        "-jar",
+        "/Users/yubobo/Documents/traeProject/mowen-mcp-server-Java/target/mowen-mcp-server-java-1.0.0.jar",
+        "--mcp",
+        "--logging.level.cn.mowen.mcp=DEBUG"
+      ],
+      "env": {
+        "MOWEN_API_KEY": "${env:MOWEN_API_KEY}"
+      }
+    }
+  }
+}
