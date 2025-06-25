@@ -421,7 +421,7 @@ sudo systemctl status mowen-mcp-server
 
 ## 📞 联系方式
 
-- 项目地址：[GitHub Repository]
+- 项目地址：[[GitHub Repository](https://github.com/yult97/mowen-mcp-server-Java)]
 - 问题反馈：[GitHub Issues]
 - 墨问API文档：https://mowen.apifox.cn/
 
