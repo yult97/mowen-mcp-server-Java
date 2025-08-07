@@ -28,6 +28,22 @@
 6. **监控和运维**：内置健康检查、指标监控等功能
 7. **打包部署**：支持JAR包独立部署，无需Python环境
 
+## 📂 项目结构
+
+```
+mowen-mcp-server-Java/
+├── src/                      # Java源代码
+│   ├── main/
+│   │   ├── java/             # 应用主要逻辑
+│   │   └── resources/        # 配置文件 (application.yml)
+│   └── test/                 # 测试代码
+├── scripts/                  # 启动、停止、状态检查脚本
+├── target/                   # Maven编译输出目录 (JAR包)
+├── .env.example              # 环境变量示例文件
+├── pom.xml                   # Maven项目配置文件
+└── README.md                 # 项目说明文档
+```
+
 ## 📋 前提条件
 
 - Java 17+
@@ -76,25 +92,33 @@ mowen:
 MOWEN_API_KEY=你的墨问API密钥
 ```
 
-### 3. 编译和运行
+### 3. 使用脚本管理服务器
 
-#### 开发模式
+项目提供了便捷的Shell脚本来管理服务器的生命周期，位于 `scripts/` 目录下。
+
+**注意**：`start-server.sh` 脚本会自动检测 `target` 目录是否存在JAR包，如果不存在，它会先执行 `mvn clean package -DskipTests` 命令进行编译。
+
+#### 启动服务器
 
 ```bash
-# 编译项目
-cd /Users/yubobo/Documents/traeProject/mowen-mcp-server-Java
-mvn clean package -DskipTests
-
-# 使用启动脚本运行项目（推荐）
+# 在前台启动服务器，方便查看实时日志
 ./scripts/start-server.sh
 
-# 或者后台运行
+# 以后台守护进程模式启动服务器
 ./scripts/start-server.sh --daemon
 ```
 
-#### 4. 停止服务器
+#### 查看服务器状态
 
 ```bash
+# 检查服务器的运行状态、PID、CPU/内存占用和最新日志
+./scripts/status-server.sh
+```
+
+#### 停止服务器
+
+```bash
+# 停止所有正在运行的服务器进程
 ./scripts/stop-server.sh
 ```
 
@@ -102,9 +126,9 @@ mvn clean package -DskipTests
 
 服务启动后，访问以下端点验证：
 
-- 健康检查：http://localhost:8080/actuator/health
-- 工具列表：http://localhost:8080/mcp/tools
-- 应用信息：http://localhost:8080/actuator/info
+- 健康检查：`http://localhost:8080/actuator/health`
+- 工具列表：`http://localhost:8080/mcp/tools`
+- 应用信息：`http://localhost:8080/actuator/info`
 
 ## 🔧 配置MCP客户端
 
@@ -119,7 +143,7 @@ mvn clean package -DskipTests
       "command": "java",
       "args": [
         "-jar",
-        "/绝对路径/mowen-mcp-server-Java/target/mowen-mcp-server-java-1.0.0.jar"
+        "<YOUR_PROJECT_ABSOLUTE_PATH>/target/mowen-mcp-server-java-1.0.0.jar"
       ],
       "env": {
         "MOWEN_API_KEY": "${env:MOWEN_API_KEY}",
@@ -141,7 +165,7 @@ mvn clean package -DskipTests
       "command": "java",
       "args": [
         "-jar",
-        "/绝对路径/mowen-mcp-server-Java/target/mowen-mcp-server-java-1.0.0.jar"
+        "<YOUR_PROJECT_ABSOLUTE_PATH>/target/mowen-mcp-server-java-1.0.0.jar"
       ],
       "env": {
         "MOWEN_API_KEY": "你的墨问API密钥"
@@ -151,7 +175,29 @@ mvn clean package -DskipTests
 }
 ```
 
-**注意**: 请将 `/绝对路径/` 替换为你的实际项目路径。
+**注意**: 请将 `<YOUR_PROJECT_ABSOLUTE_PATH>` 替换为你的`mowen-mcp-server-Java`项目存放的绝对路径。
+
+### Trae AI 配置
+
+在 Trae AI 的设置中，添加以下 MCP 服务器配置：
+
+```json
+{
+  "mcpServers": {
+    "mowen-mcp-server-java": {
+      "command": "java",
+      "args": [
+        "-jar",
+        "<YOUR_PROJECT_ABSOLUTE_PATH>/target/mowen-mcp-server-java-1.0.0.jar"
+      ],
+      "env": {
+        "MOWEN_API_KEY": "${env:MOWEN_API_KEY}",
+        "SERVER_PORT": "8080"
+      }
+    }
+  }
+}
+```
 
 ## 🛠️ 可用工具
 
@@ -163,11 +209,12 @@ mvn clean package -DskipTests
 - `auto_publish` (布尔值，可选)：是否自动发布，默认为false
 - `tags` (字符串数组，可选)：笔记标签列表
 
-**示例：**
+**示例1：使用`texts`字段创建富文本**
 ```json
 {
   "paragraphs": [
     {
+      "type": "text",
       "texts": [
         {"text": "这是标题", "bold": true},
         {"text": "这是普通文本"}
@@ -182,6 +229,19 @@ mvn clean package -DskipTests
   ],
   "auto_publish": false,
   "tags": ["标签1", "标签2"]
+}
+```
+
+**兼容性提示**：为了简化API调用，`TextParagraph`类型（即默认的段落类型）除了支持标准的`texts`字段外，还额外支持`content`字段。当您只需要插入一段无格式的纯文本时，可以使用`content`字段。
+
+**示例2：使用`content`字段创建纯文本段落**
+```json
+{
+  "paragraphs": [
+    {"content": "这是一个纯文本段落。"},
+    {"content": "这是另一个纯文本段落。"}
+  ],
+  "auto_publish": false
 }
 ```
 
@@ -252,6 +312,31 @@ server:
   port: 8080                          # 服务端口
   servlet:
     context-path: /                   # 上下文路径
+```
+
+### 多环境配置 (Spring Profiles)
+
+本项目预置了三种运行环境的配置，位于 `application.yml`：
+
+- **dev**: 开发环境，开启详细的DEBUG日志。
+- **prod**: 生产环境，使用INFO级别日志，性能更佳。
+- **test**: 测试环境，为测试优化的配置。
+
+你可以通过以下方式激活指定的配置文件：
+
+**方式1：通过启动脚本参数**
+
+`start-server.sh` 脚本默认使用 `dev` 环境。
+
+**方式2：通过Java启动参数**
+```bash
+java -jar -Dspring.profiles.active=prod target/mowen-mcp-server-java-1.0.0.jar
+```
+
+**方式3：通过环境变量**
+```bash
+export SPRING_PROFILES_ACTIVE=prod
+./scripts/start-server.sh
 ```
 
 ## 📊 监控和运维
